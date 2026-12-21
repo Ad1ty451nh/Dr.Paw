@@ -4,25 +4,12 @@
 //
 //  Created by Adityasinh on 09/07/26.
 //
-//  Camera flow:
-//  HomeScreenView
-//      ↓
-//  Camera tab
-//      ↓
-//  CameraCaptureView()
-//      ↓
-//  Take Photo
-//      ↓
-//  Retake / Use Photo
-//      ↓
-//  CoreML result shown directly in CameraCaptureView
-//
 
 import SwiftUI
 import UIKit
 
 enum AppTab {
-    case home, growth, library, profile
+    case home, animals, camera, library, settings
 }
 
 struct HomeScreenView: View {
@@ -35,6 +22,7 @@ struct HomeScreenView: View {
     @StateObject private var clinicViewModel = NearbyVetClinicViewModel()
 
     @State private var selectedTab: AppTab = .home
+    @State private var previousTab: AppTab = .home
 
     @Namespace private var glassNamespace
 
@@ -58,7 +46,7 @@ struct HomeScreenView: View {
 
     var body: some View {
 
-        TabView {
+        TabView(selection: $selectedTab) {
 
             // MARK: - Home
 
@@ -67,6 +55,7 @@ struct HomeScreenView: View {
                     Image(systemName: "house")
                     Text("Home")
                 }
+                .tag(AppTab.home)
 
 
             // MARK: - My Animals
@@ -76,26 +65,24 @@ struct HomeScreenView: View {
                     Image(systemName: "pawprint")
                     Text("My Animals")
                 }
+                .tag(AppTab.animals)
 
 
             // MARK: - Camera
 
-            // IMPORTANT:
-            // CameraCaptureView now handles EVERYTHING:
-            //
-            // Camera
-            // → Take Photo
-            // → Retake / Use Photo
-            // → CoreML
-            // → Prediction
-            //
-            // Therefore there is NO trailing closure here.
-
-            CameraCaptureView()
-                .tabItem {
-                    Image(systemName: "camera")
-                    Text("Camera")
+            // Discard the scan when leaving this tab so the next visit starts fresh.
+            ZStack {
+                if selectedTab == .camera {
+                    CameraCaptureView {
+                        selectedTab = previousTab
+                    }
                 }
+            }
+            .tabItem {
+                Image(systemName: "camera")
+                Text("Camera")
+            }
+            .tag(AppTab.camera)
 
 
             // MARK: - Animal Library
@@ -105,6 +92,7 @@ struct HomeScreenView: View {
                     Image(systemName: "books.vertical")
                     Text("Library")
                 }
+                .tag(AppTab.library)
 
 
             // MARK: - Settings
@@ -114,8 +102,14 @@ struct HomeScreenView: View {
                     Image(systemName: "gearshape")
                     Text("Settings")
                 }
+                .tag(AppTab.settings)
         }
 
+        .onChange(of: selectedTab) { oldTab, newTab in
+            if newTab == .camera {
+                previousTab = oldTab
+            }
+        }
         .tint(activeTabColor)
 
         .ignoresSafeArea(edges: .bottom)
