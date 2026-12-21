@@ -43,13 +43,22 @@ struct ScanResultView: View {
                 let result = try await AnimalClassifier.classify(image)
                 guard !Task.isCancelled else { return }
                 if let result {
-                    resultText = "\(result.label) — \(Int(result.confidence * 100))% confident"
+                    let percent = Int((result.confidence * 100).rounded())
+                    if result.confidence > AnimalClassifier.confidenceThreshold {
+                        resultText = "\(result.label) — \(percent)% confident"
+                    } else {
+                        resultText = "Possible match · \(result.label) (\(percent)%)\nTry a clearer photo to confirm."
+                    }
                 } else {
                     resultText = "Couldn’t identify an animal. Try a clearer photo."
                 }
             } catch {
                 guard !Task.isCancelled else { return }
+                #if targetEnvironment(simulator)
+                resultText = "Couldn’t analyze this photo in Simulator. Try scanning on an iPhone."
+                #else
                 resultText = "Couldn’t analyze this photo. Please try again."
+                #endif
             }
         }
     }

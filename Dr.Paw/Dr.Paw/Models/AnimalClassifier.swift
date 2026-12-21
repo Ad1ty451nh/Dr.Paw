@@ -10,7 +10,7 @@ import UIKit
 import Vision
 
 enum AnimalClassifier {
-    private static let confidenceThreshold: Float = 0.75
+    static let confidenceThreshold: Float = 0.75
 
     // Vision performs synchronous work. Keep both model loads and predictions off the UI thread.
     @concurrent
@@ -42,6 +42,9 @@ enum AnimalClassifier {
         }
 
         let breed = try predict(specialist, using: handler)
+        if species.identifier == "Dogs", let name = ClassifierLabelMap.toAnimalName[breed.identifier] {
+            return (name, breed.confidence)
+        }
         return (breed.identifier, breed.confidence)
     }
 
